@@ -1,0 +1,8 @@
+# Contexto de trabajo local
+/agents.md
+
+# Entorno Python y metadatos de macOS
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
