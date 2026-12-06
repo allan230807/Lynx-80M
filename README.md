@@ -37,5 +37,8 @@ El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `q
 El retrato monocromático de Lynx usa caracteres ASCII para dibujar luces y
 sombras en 64 columnas y 30 filas. La variante compacta ocupa 48 × 23.
 
-Ejecuta `python3 -m ui.lynx_art` desde la raíz del repositorio. Usa
+Ejecuta `python3 -m ui.lynx_art --color` desde la raíz del repositorio para
+ver la versión ASCII a color. Se adapta de 96 × 42 a 52 × 23 caracteres
+según el tamaño de la terminal. Ejecuta `python3 -m ui.lynx_art` para
+ver la versión monocromática. Usa
 `--compact` para el retrato pequeño o `--truecolor` para la variante en color.
