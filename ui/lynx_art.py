@@ -1,4 +1,4 @@
-"""Avatar estático de Lynx para terminales Unicode con color de 24 bits."""
+"""Avatar ASCII estático de Lynx para la terminal."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -39,15 +39,28 @@ def render(width: int = 48) -> str:
     return "\n".join(rows)
 
 
+def render_ascii(width: int = 64) -> str:
+    """Devuelve el retrato monocromático usando solo caracteres ASCII."""
+    if width not in (48, 64):
+        raise ValueError("El ancho ASCII debe ser 48 o 64 columnas")
+    return Path(__file__).with_name(f"lynx-{width}.txt").read_text(
+        encoding="ascii"
+    ).rstrip("\n")
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--compact", action="store_true", help="Usar 36 × 18 celdas.")
+    parser.add_argument("--compact", action="store_true", help="Usar el retrato pequeño.")
+    parser.add_argument("--truecolor", action="store_true", help="Mostrar la variante Unicode a color.")
     args = parser.parse_args()
     size = shutil.get_terminal_size()
-    width = 36 if args.compact or size.columns <= 48 or size.lines <= 24 else 48
+    normal, compact = (48, 36) if args.truecolor else (64, 48)
+    max_rows = 24 if args.truecolor else 30
+    use_compact = args.compact or size.columns <= normal or size.lines <= max_rows + 1
+    width = compact if use_compact else normal
     if sys.stdout.isatty() and size.columns < width:
-        parser.exit(1, "Amplía la terminal a 36 columnas para ver el avatar.\n")
-    print(render(width))
+        parser.exit(1, f"Amplía la terminal a {width} columnas para ver el avatar.\n")
+    print(render(width) if args.truecolor else render_ascii(width))
 
 
 if __name__ == "__main__":

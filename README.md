@@ -34,9 +34,8 @@ El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `q
 
 ## Avatar de terminal
 
-La primera versión del lince usa color de 24 bits y el carácter Unicode `▀`.
-Su mitad superior y su mitad inferior tienen colores independientes. Así se
-dibujan 48 × 48 muestras de color en 48 columnas y 24 filas.
+El retrato monocromático de Lynx usa caracteres ASCII para dibujar luces y
+sombras en 64 columnas y 30 filas. La variante compacta ocupa 48 × 23.
 
 Ejecuta `python3 -m ui.lynx_art` desde la raíz del repositorio. Usa
-`python3 -m ui.lynx_art --compact` para verlo en 36 columnas y 18 filas.
+`--compact` para el retrato pequeño o `--truecolor` para la variante en color.
