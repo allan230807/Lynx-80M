@@ -31,3 +31,12 @@ Transformer de solo decodificador en PyTorch puro, con **80 035 584 parámetros 
 4. **Inferencia local.** Preparar un chat de terminal con un avatar de lince y caché KV entre turnos, y evaluar la cuantización GGUF en CPU.
 
 El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `quantize/` e `inference/`. El equipo objetivo es un MacBook Pro 2018 con Intel Core i7 y 16 GB de RAM. El presupuesto de entrenamiento es de seis hilos y menos de 6 GB de RAM para el proceso.
+
+## Avatar de terminal
+
+La primera versión del lince usa color de 24 bits y el carácter Unicode `▀`.
+Su mitad superior y su mitad inferior tienen colores independientes. Así se
+dibujan 48 × 48 muestras de color en 48 columnas y 24 filas.
+
+Ejecuta `python3 -m ui.lynx_art` desde la raíz del repositorio. Usa
+`python3 -m ui.lynx_art --compact` para verlo en 36 columnas y 18 filas.
