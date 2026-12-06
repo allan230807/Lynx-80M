@@ -52,8 +52,16 @@ def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--compact", action="store_true", help="Usar el retrato pequeño.")
     parser.add_argument("--truecolor", action="store_true", help="Mostrar la variante Unicode a color.")
+    parser.add_argument("--color", action="store_true", help="Mostrar ASCII fino en color.")
     args = parser.parse_args()
     size = shutil.get_terminal_size()
+    if args.color:
+        for cols, rows in ((96, 42), (72, 32), (52, 23)):
+            if (not args.compact or cols <= 72) and cols <= size.columns and rows < size.lines:
+                path = Path(__file__).with_name(f"lynx-fino-{cols}.ansi")
+                sys.stdout.write(path.read_text(encoding="ascii"))
+                return
+        parser.exit(1, "Amplía la terminal a 52 columnas y 24 filas para ver el avatar.\n")
     normal, compact = (48, 36) if args.truecolor else (64, 48)
     max_rows = 24 if args.truecolor else 30
     use_compact = args.compact or size.columns <= normal or size.lines <= max_rows + 1
