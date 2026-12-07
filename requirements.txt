@@ -1,3 +1,4 @@
 # Entorno comprobado en macOS Intel con Python 3.12
 torch==2.2.2
 numpy==1.26.4
+tokenizers==0.23.3

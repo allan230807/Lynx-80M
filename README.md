@@ -1,6 +1,6 @@
 # Lynx-80M
 
-Lynx es un proyecto para construir desde cero un chatbot en español con el que puedas hablar de tu día, explorar una idea o aprender algo nuevo. Queremos que escuche, anime con sugerencias concretas, ordene sus ideas cuando haga falta y se permita una broma cuando encaje. La red ya está implementada y probada en CPU con datos sintéticos. El siguiente hito es preparar el corpus en español y entrenar su tokenizador.
+Lynx es un proyecto para construir desde cero un chatbot en español con el que puedas hablar de tu día, explorar una idea o aprender algo nuevo. Queremos que escuche, anime con sugerencias concretas, ordene sus ideas cuando haga falta y se permita una broma cuando encaje. La red y su tokenizador ya se pueden entrenar en CPU. El panel local muestra cómo cambian los pesos del modelo durante una sesión con texto en español.
 
 ## Cómo queremos que converse
 
@@ -23,7 +23,32 @@ Transformer de solo decodificador en PyTorch puro, con **86 327 040 parámetros 
 | Dimensión intermedia de SwiGLU | 2176 |
 | Ventana de contexto | 4096 tokens |
 
-El vocabulario objetivo incluye los tokens especiales dentro de sus 16 384 entradas. En un piloto con conversaciones en español de [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1), un BPE de este tamaño necesitó un 8,3 % menos de tokens que uno de 8192 para representar los mismos 4385 mensajes de evaluación. Eso permite aprovechar mejor la ventana de conversación. El tokenizador definitivo se entrenará con el corpus de Lynx.
+El vocabulario objetivo incluye los tokens especiales dentro de sus 16 384 entradas. En un piloto con conversaciones en español de [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1), un BPE de este tamaño necesitó un 8,3 % menos de tokens que uno de 8192 para representar los mismos 4385 mensajes de evaluación. Eso permite aprovechar mejor la ventana de conversación. El BPE entrenado está disponible en `tokenizer/lynx-bpe.json`.
+
+## Entrenar y ver la red en directo
+
+El BPE trabaja sobre bytes. Incluye los controles de inicio, fin de turno, usuario y asistente con IDs 0–3. Para codificar texto libre, carga el JSON con `Tokenizer.from_file`, activa `tok.encode_special_tokens = True` y añade los controles por ID al construir la secuencia.
+
+Para esta primera versión usamos mensajes en español de OpenAssistant, descartando los vacíos y los marcados como eliminados. La separación por árbol de conversación dejó 38 565 mensajes para aprender el vocabulario y 4385 para validación. Cada mensaje se almacena como inicio, rol, contenido y fin de turno. Esta primera sesión entrena la predicción del siguiente token sobre ventanas de mensajes concatenados. [Corpus y licencia Apache 2.0](https://huggingface.co/datasets/OpenAssistant/oasst1).
+
+En una copia nueva, instala las dependencias con Python 3.12 y prepara los archivos de IDs una sola vez. El comando usa el vocabulario publicado y comprueba la huella del archivo original.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+curl -fL 'https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/main/2023-04-12_oasst_all.messages.jsonl.gz' -o /tmp/oasst1.jsonl.gz
+.venv/bin/python -m tokenizer.prepare /tmp/oasst1.jsonl.gz
+```
+
+Con los datos preparados, inicia una sesión de 60 actualizaciones desde pesos aleatorios:
+
+```sh
+.venv/bin/python -m train.live --steps 60 --open
+```
+
+El panel local muestra 32 cambios de pesos de consulta por bloque, la pérdida, los tokens por segundo y el pico de RAM del proceso. Usa el deslizador para revisar cualquier paso. El piloto utiliza seis hilos, ventanas de 64 tokens, microbatch de ocho y dos acumulaciones. Cada paso predice 1024 tokens. La pérdida de validación se mide en ocho ventanas fijas de conversaciones reservadas.
+
+Cada sesión tiene una carpeta propia en `runs/`. Puedes reabrir su `index.html` junto a `state.js`. Cada 25 pasos y al terminar se guarda `weights.pt` con los pesos, el paso y la huella del tokenizador. Para reconstruir el vocabulario desde cero, usa `--fit` en una copia de trabajo que todavía no contenga el JSON ni los archivos de IDs.
 
 ## Por dentro de la red
 
@@ -75,7 +100,7 @@ python3.12 -m venv .venv
 
 ## Desarrollo por etapas
 
-1. **Datos y tokenizador.** Preparar textos variados en español para el preentrenamiento y diálogos de varios turnos para el ajuste conversacional. Entrenar el tokenizador BPE y comprobar que conserva tildes, signos y límites de turno.
+1. **Datos y tokenizador.** El primer corpus y el BPE ya están preparados. Ampliar la cobertura de textos cotidianos y preparar diálogos de varios turnos para el ajuste conversacional.
 2. **Modelo y entrenamiento.** El Transformer y su conteo están verificados. En el MacBook Pro Intel, la prueba sintética de 4096 tokens con microbatch 1 y acumulación de 2 midió un pico de 5,180 GB de RAM del proceso en dos pasos de AdamW. Queda por medir el entrenamiento con el cargador de datos real.
 3. **Conversación.** Ajustar el modelo con ejemplos de usuario y asistente. Evaluar si recuerda lo dicho en turnos anteriores, responde a la intención del usuario y adapta el tono al tema.
 4. **Inferencia local.** Preparar un chat de terminal con un avatar de lince y caché KV entre turnos, y evaluar la cuantización GGUF en CPU.

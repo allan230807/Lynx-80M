@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lynx · Entrenamiento en vivo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b22;color:#e4f2ee;font:16px/1.5 "DM Sans",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:30px clamp(14px,4vw,36px)}header,.metrics,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,40px)}h2{font-size:19px;margin:20px 0 6px}small,.hint{color:#b4c6ca}#status{color:#92e9c9}
+.metrics{border-block:1px solid #405057;margin:16px 0;padding:12px 0}.metrics b{display:block;font:600 19px ui-monospace,monospace}
+#blocks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}figure{margin:0;padding:8px;background:#1e303a;border-radius:4px}figcaption{font-size:13px;margin-bottom:5px}
+canvas{width:100%;display:block}figure canvas{image-rendering:pixelated;height:36px}#curve{height:150px}input{flex:1;min-width:100px}button{background:#d7eee4;color:#14251e;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
+@media(max-width:540px){#blocks{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main><header><h1>Lynx en entrenamiento</h1><strong id="status">Conectando…</strong></header>
+<div class="metrics"><div><small>Paso de AdamW</small><b id="step">—</b></div><div><small>Tokens procesados</small><b id="tokens">—</b></div><div><small>Velocidad</small><b id="speed">—</b></div><div><small>Pico de RAM</small><b id="ram">—</b></div></div>
+<h2>Cómo cambian los pesos</h2><p>Embedding → 10 bloques Transformer → RMSNorm → 16 384 logits</p>
+<div id="blocks"></div><p class="hint">Cada celda sigue uno de 32 pesos de consulta por bloque. Verde indica aumento y naranja, descenso. La intensidad se satura en |Δ| = 0,0003.</p>
+<h2>Pérdida por paso</h2><p id="loss">Esperando la primera actualización…</p>
+<canvas id="curve" role="img" aria-label="Pérdida de entrenamiento en verde y de validación en naranja"></canvas>
+<p class="hint">La validación usa las mismas ocho ventanas reservadas en cada medición.</p>
+<h2>Recorrer los pasos</h2><div class="controls"><input id="seek" aria-label="Seleccionar paso" type="range" min="1" max="1" value="1"><button id="live">Seguir último paso</button></div></main>
+<script>
+const el=id=>document.getElementById(id);
+let data=null, follow=true;
+const tiles=Array.from({length:10},(_,i)=>{
+ const fig=document.createElement('figure'), title=document.createElement('figcaption'), canvas=document.createElement('canvas');
+ title.textContent='Bloque '+(i+1); canvas.width=8; canvas.height=4;
+ fig.append(title,canvas); el('blocks').append(fig); return canvas.getContext('2d');
+});
+function plot(history) {
+ const canvas=el('curve'), width=canvas.clientWidth, height=150, scale=devicePixelRatio;
+ canvas.width=width*scale; canvas.height=height*scale;
+ const ctx=canvas.getContext('2d'); ctx.scale(scale,scale);
+ const values=history.flatMap(r=>r.valid===null?[r.loss]:[r.loss,r.valid]);
+ const low=Math.floor(Math.min(...values)), high=Math.max(low+1,Math.ceil(Math.max(...values)));
+ ctx.fillStyle='#b4c6ca'; ctx.fillText(high,1,13); ctx.fillText(low,1,height-7);
+ for(const [key,color] of [['loss','#83e4c1'],['valid','#ffb47c']]){
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.beginPath(); let first=true;
+  history.forEach((r,i)=>{
+   if(r[key]===null)return;
+   const x=24+(width-32)*i/Math.max(1,history.length-1),y=8+(height-18)*(high-r[key])/(high-low);
+   if(first)ctx.moveTo(x,y);else ctx.lineTo(x,y); first=false; ctx.fillRect(x-2,y-2,4,4);
+  }); ctx.stroke();
+ }
+}
+function draw(){
+ if(!data)return;
+ const rows=data.history; el('status').textContent=data.status; if(!rows.length)return;
+ el('seek').max=rows.length; if(follow)el('seek').value=rows.length;
+ const index=Number(el('seek').value)-1, r=rows[index];
+ el('step').textContent=r.step+' / '+data.goal; el('tokens').textContent=r.tokens.toLocaleString('es');
+ el('speed').textContent=Math.round(r.speed)+' tok/s'; el('ram').textContent=r.ram.toFixed(2)+' GB';
+ const shown=rows.slice(0,index+1), lastValid=shown.filter(x=>x.valid!==null).pop();
+ el('loss').textContent='Entrenamiento '+r.loss.toFixed(3)+(lastValid?' · Validación '+lastValid.valid.toFixed(3)+' (paso '+lastValid.step+')':'');
+ r.delta.forEach((vector,b)=>vector.forEach((d,j)=>{
+  const t=Math.min(1,Math.abs(d)/0.0003),rgb=d>=0?[111,228,184]:[255,160,91];
+  tiles[b].fillStyle='rgb('+rgb.map((v,k)=>Math.round([29,43,51][k]*(1-t)+v*t)).join(',')+')';
+  tiles[b].fillRect(j%8,Math.floor(j/8),1,1);
+ })); plot(shown);
+}
+el('seek').oninput=()=>{follow=false;draw()}; el('live').onclick=()=>{follow=true;draw()}; window.onresize=draw;
+window.lynxUpdate=next=>{data=next;draw()};
+function poll(){
+ const script=document.createElement('script'); script.src='state.js?t='+Date.now();
+ script.onload=()=>{script.remove();if(data?.status==='Entrenando')setTimeout(poll,900)};
+ script.onerror=()=>{script.remove();el('status').textContent='Esperando datos locales…';setTimeout(poll,2000)};
+ document.body.append(script);
+}
+poll();
+</script></html>
