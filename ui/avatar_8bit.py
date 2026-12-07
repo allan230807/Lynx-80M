@@ -41,20 +41,17 @@ def pixels(state="neutral"):
 
 @lru_cache(maxsize=len(STROKES))
 def render(state="neutral"):
-    """Dibuja dos píxeles por celda y respeta el fondo actual de la terminal."""
-    rows = pixels(state)
+    """Representa cada píxel con dos espacios contiguos de fondo uniforme."""
     frame = []
-    for y in range(0, SIZE, 2):
+    for row in pixels(state):
         line = []
-        for top, bottom in zip(rows[y], rows[y + 1]):
-            if top == bottom == ".":
-                line.append("\x1b[49m ")
-            elif bottom == ".":
-                line.append(f"\x1b[49;38;5;{COLORS[top]}m▀")
-            elif top == ".":
-                line.append(f"\x1b[49;38;5;{COLORS[bottom]}m▄")
-            else:
-                line.append(f"\x1b[38;5;{COLORS[top]};48;5;{COLORS[bottom]}m▀")
+        previous = None
+        for pixel in row:
+            if pixel != previous:
+                style = "49" if pixel == "." else f"48;5;{COLORS[pixel]}"
+                line.append(f"\x1b[{style}m")
+                previous = pixel
+            line.append("  ")
         frame.append("".join(line) + "\x1b[0m")
     return "\n".join(frame)
 

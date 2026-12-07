@@ -34,7 +34,8 @@ El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `q
 
 ## Avatar del chat
 
-El lince de 8 bits ocupa 20 columnas y 10 filas en terminal y usa el fondo del chat.
+El sprite de 20 × 20 píxeles se dibuja con 40 columnas y 20 filas de espacios
+coloreados. Las zonas transparentes muestran el fondo del chat.
 Ejecuta `python3 -m ui.avatar_8bit` o elige una variante con
 `python3 -m ui.avatar_8bit happy`. Los estados disponibles son
 `neutral`, `happy`, `ponder`, `alert`, `blink`, `focus`, `idle`, `thinking`,
