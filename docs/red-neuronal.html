@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Por dentro de Lynx-80M</title>
+<style>
+:root{color-scheme:light dark;--paper:#fbf8f0;--ink:#272621;--muted:#59594f;--line:#c8c3b4;--accent:#88411c;--soft:#f4dfbe;--visible:#586f55;--panel:#fffdf7}
+@media(prefers-color-scheme:dark){:root{--paper:#1f2421;--ink:#f7f0dc;--muted:#c3bdad;--line:#64685b;--accent:#ffc58c;--soft:#59412f;--visible:#a3c6a5;--panel:#262d29}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.54 "Atkinson Hyperlegible Next",system-ui,sans-serif}main{max-width:56rem;margin:auto;padding:2rem clamp(1rem,5vw,4rem) 4rem}header{display:flex;align-items:center;gap:1rem}header img{width:3.25rem;image-rendering:pixelated}h1,h2,h3,p{margin:0}h1,h2{font-family:"DM Serif Text",Georgia,serif;font-weight:normal;line-height:1.13}h1{font-size:clamp(2rem,6vw,4rem)}h2{font-size:1.65rem}h3{font-size:1rem}section{border-top:1px solid var(--line);margin-top:1.6rem;padding-top:1.2rem}p{margin-top:.55rem}small,.note{color:var(--muted)}code{font:0.93em ui-monospace,monospace}a{color:var(--accent)}button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);padding:.38rem .55rem;min-height:44px;cursor:pointer;border-radius:4px}button[aria-pressed=true]{color:var(--paper);background:var(--ink);font-weight:bold}button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.path{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:1rem 0;color:var(--accent);font-weight:600}.path b{color:var(--muted);font-weight:400}.layers{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:.8rem 0}.lanes{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0}.branch{position:relative;padding-left:1.7rem}.branch:before{content:"";position:absolute;top:.7rem;bottom:.7rem;left:2px;width:1rem;border:1.5px solid var(--visible);border-right:none;border-radius:5px 0 0 5px}.branch span,.branch strong{display:block}.branch strong{color:var(--accent)}.branch span{margin:.25rem 0}.mask{display:grid;grid-template-columns:minmax(4rem,.85fr) repeat(4,1fr);gap:4px;max-width:31rem;margin:.9rem 0;text-align:center;align-items:center}.cell{display:grid;place-items:center;min-height:1.8rem;color:var(--muted);border-bottom:1px dotted var(--line)}.allow{color:var(--visible)}.chosen{background:var(--soft);font-weight:bold}.tokens{display:flex;gap:.3rem;flex-wrap:wrap}.verdict{min-height:1.6rem}summary{cursor:pointer;color:var(--accent);padding:.65rem 0;font-weight:600}details{border-bottom:1px solid var(--line);padding-bottom:.3rem}details p{margin:0 0 .7rem}footer{margin-top:1.5rem}
+@media(max-width:540px){.layers{grid-template-columns:repeat(5,1fr)}.lanes{grid-template-columns:1fr}main{padding-top:1rem}}
+</style>
+<main>
+<header><img alt="Lynx" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAjUlEQVR4nJ1QgQ2AIAybHgM3eIV+4Bl6gl6jXuEJBp6ZGbGog5DoEsI2WrqV6G8YY/hLPwQvPWuA1NIvKjEfgYgPUOfwFUhubpJHO+zkva/y47FSeajl8DUS57bXg66Le/F1SkZEJY/Z14msbQk7woynKZEEgg4ha6MiCUuLYwBIDiLyVKkb7xu5Hv9vnF0ZaoP/x5V5AAAAAElFTkSuQmCC"><div><h1>Por dentro de Lynx</h1><p>Un Transformer de 80 035 584 parámetros para conversar en español.</p></div></header>
+<div class="path" aria-label="Recorrido de una secuencia"><span>IDs de tokens</span><b>→</b><span>Embedding</span><b>→</b><span>10 bloques</span><b>→</b><span>RMSNorm</span><b>→</b><span>Vocabulario</span></div>
+<p>Tomemos «Mi gato se llama». Para seguir la frase, Lynx representa cada posición con 768 números. Cada bloque actualiza esos números usando el contexto anterior. La división en cuatro tokens es ilustrativa mientras se prepara el BPE.</p>
+<section><h2>Qué ocurre dentro de un bloque</h2>
+<p>Elige uno de los diez. Todos hacen las mismas operaciones y cada uno aprende sus propios pesos.</p>
+<div class="layers" id="layers" role="group" aria-label="Seleccionar bloque"></div>
+<h3 id="layer-title" aria-live="polite"></h3>
+<div class="lanes">
+<div class="branch"><strong>Entrada x</strong><span>↓ RMSNorm</span><span>↓ Atención causal · 12 cabezas</span><small>Q y K reciben la posición con RoPE. V lleva el contenido.</small><strong>⊕ Sumar x → h</strong></div>
+<div class="branch"><strong>Entrada h</strong><span>↓ RMSNorm</span><span>↓ SwiGLU · 768 → 2176 → 768</span><small>Una rama regula qué parte de la otra pasa a la salida.</small><strong>⊕ Sumar h → salida</strong></div>
+</div><p class="note">Las líneas laterales representan el atajo residual. Como en ResNet, la entrada llega directamente a la suma.</p>
+<p id="destination" aria-live="polite"></p></section>
+<section><h2>Qué puede ver cada token</h2>
+<p>Elige la posición que consulta. Cada fila es una consulta y cada columna es una posición que puede aportar información.</p>
+<div id="tokens" class="tokens" role="group" aria-label="Seleccionar posición de consulta"></div>
+<div id="mask" class="mask" aria-hidden="true"></div>
+<p id="verdict" class="verdict" aria-live="polite"></p>
+<small>✓ Visible · × Futuro bloqueado. La máscara indica qué conexiones existen. La intensidad de atención depende de los pesos y de la frase.</small></section>
+<section><h2>De la frase al siguiente token</h2>
+<details open><summary>Entrada y posiciones</summary><p>La tabla de embedding tiene 8192 filas de 768 valores. El ID de cada token elige una fila. Para una frase de cuatro tokens, la forma pasa de [1, 4] a [1, 4, 768]. RoPE gira pares de canales de las consultas y las claves de cada cabeza según la posición. Así el producto entre ambas incorpora su distancia relativa.</p></details>
+<details><summary>Cómo se combinan los tokens</summary><p>Cada una de las 12 cabezas usa 64 canales. La consulta Q de una posición se compara con las claves K permitidas. Se divide el resultado entre √64, y softmax convierte las puntuaciones en pesos que suman uno. Una suma ponderada de los valores V recoge el contexto. Al concatenar las cabezas y proyectarlas, se recupera el ancho de 768.</p></details>
+<details><summary>Qué conservan las dos sumas</summary><p>RMSNorm reescala los canales de cada posición antes de cada subcapa. La primera suma conserva la entrada y añade la mezcla de contexto. La segunda conserva ese resultado y añade la transformación de SwiGLU. En SwiGLU se multiplican, canal a canal, una proyección activada con SiLU y otra lineal. La proyección final regresa de 2176 a 768 canales.</p></details>
+<details><summary>Cómo aparece una palabra durante la generación</summary><p>Tras el bloque 10 se normaliza el último vector. Su producto con la tabla de embedding produce 8192 puntuaciones, llamadas logits. Un decodificador puede elegir una opción, añadirla a la frase y repetir el recorrido. La ventana admite hasta 4096 tokens entre historial y texto generado. El vocabulario incluye fragmentos de palabra, por lo que un paso puede producir solo parte de una palabra.</p></details>
+<details><summary>Cómo aprende durante el entrenamiento</summary><p>Si la entrada es «Mi · gato · se», los objetivos son «gato · se · llama». Se puntúan todas las posiciones a la vez. La entropía cruzada mide el error y los gradientes indican cómo ajustar los pesos. Las pruebas de esta etapa usaron IDs sintéticos. Aprender español y el tono de Lynx requerirá textos y diálogos.</p></details>
+</section>
+<footer><a href="../model/lynx.py">Ver la implementación en PyTorch</a></footer>
+</main>
+<script>
+const tokens = ['Mi','gato','se','llama'];
+const byId = id => document.getElementById(id);
+function buttons(id, labels, change, prefix) {
+  const box = byId(id);
+  labels.forEach((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-label', prefix + label);
+    button.onclick = () => {
+      Array.from(box.children).forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      change(index);
+    };
+    box.append(button);
+  });
+}
+buttons('layers', Array.from({length:10}, (_,i)=>i+1), index => {
+  const number = index + 1;
+  byId('layer-title').textContent = 'Bloque ' + number + ' · ' + (index ? 'recibe la salida del bloque ' + index : 'recibe el embedding');
+  byId('destination').textContent = number === 10 ? 'Su salida pasa a RMSNorm final y a la proyección sobre el vocabulario.' : 'Su salida conserva la forma [lote, posiciones, 768] y entra al bloque ' + (number + 1) + '.';
+}, 'Abrir bloque ');
+buttons('tokens', tokens, index => {
+  const mask = byId('mask');
+  mask.replaceChildren();
+  function cell(text, kind) {
+    const el = document.createElement('span');
+    el.className = kind;
+    el.textContent = text;
+    mask.append(el);
+  }
+  cell('Q ↓ / K →', '');
+  tokens.forEach(word => cell(word, ''));
+  tokens.forEach((word,row) => {
+    const selected = row === index ? ' chosen' : '';
+    cell(word, selected);
+    tokens.forEach((_,col) => cell(col<=row ? '✓' : '×', 'cell' + (col<=row ? ' allow' : '') + selected));
+  });
+  byId('verdict').textContent = 'Desde «' + tokens[index] + '» se puede atender a ' + tokens.slice(0,index+1).map(word=>'«'+word+'»').join(', ') + '.';
+}, 'Consultar desde ');
+byId('layers').firstElementChild.click();
+byId('tokens').children[1].click();
+</script>
+</html>
