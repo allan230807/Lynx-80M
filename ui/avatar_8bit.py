@@ -3,43 +3,168 @@
 from argparse import ArgumentParser
 from functools import lru_cache
 
-SIZE = 20
-BASE = (
-    "..#.........#", "..##.......##", "...##.....##", "...#o#####o#",
-    "...#+oo#oo+#", "...#oo#o#oo#", "..#oo+ooo+oo#", ".##+o##o##o+##",
-    "..#++#ooo#++#", ".#+#++o#o++#+#", "..#+++#+#+++#", "...##+++++##",
-    ".....#+++ooo##", ".....#++oooooo#", ".....#++ooo#ooo#..#",
-    ".....#oo#ooo#oo#.#o#", ".....#oo#oo#ooo##o#", "....#++o#oo#ooo###",
-    "....#++#++#+++o#", "....############",
-)
-# Cada trazo tiene origen (x, y). Las coordenadas comparten el anclaje de las patas.
-STROKES = {
-    "neutral": (),
-    "happy": ((4, 7, "o#ooo#o"), (4, 8, "#+#o#+#"), (6, 10, "###"), (7, 11, "o")),
-    "ponder": ((5, 6, "##"), (5, 7, "+#oo+#"), (5, 8, "++oo++"), (6, 10, "++#"),
-               (14, 4, "+"), (16, 2, "++"), (17, 1, "+")),
-    "alert": ((4, 7, "+#oo+#"), (4, 8, "++#o++#"), (6, 10, "+#+"),
-              (16, 3, "+"), (16, 4, "+"), (16, 6, "+")),
-    "blink": ((4, 7, "ooooooo"), (4, 8, "###o###")),
-    "focus": ((3, 6, "####o####"), (3, 7, "#+o###o+#"), (3, 8, "####o####")),
-    "idle": ((16, 14, "...."), (16, 15, "...."), (16, 16, "#o#."), (16, 17, "o##.")),
-    "thinking": ((4, 7, "##ooo#o"), (4, 8, "++ooo++"), (6, 10, "+##"),
-                 (14, 4, "+"), (16, 3, "+"), (18, 2, "+")),
-    "searching": ((5, 7, "+#oo+#"), (14, 6, "o##o"), (14, 7, "#++#"), (14, 8, "#++#"),
-                  (14, 9, "o##o"), (17, 10, "o#"), (18, 11, "o#")),
-    "speaking": ((6, 10, "###"), (6, 11, "#+#"), (7, 12, "#")),
+SIZE = 13
+# Filas del sprite, de arriba abajo. Los puntos y el margen son transparentes.
+POSES = {
+    "neutral": (
+        "",
+        ".#.....#",
+        ".o#...#o",
+        ".#+#o#+#",
+        ".#ooooo#",
+        ".+#o#o#+",
+        ".++o#o++",
+        "..#+++#o",
+        "...+o#oo#.#",
+        "...oo#ooo#o",
+        "..+o#oo#oo#",
+        "..++#++#oo",
+        "",
+    ),
+    "happy": (
+        "..#.....#",
+        "..o#...#o",
+        "..#+#o#+#",
+        "..#ooooo#",
+        "..+#ooo#+",
+        "..++###++",
+        "...#+++#o..#",
+        "...o#+ooo#oo",
+        ".....oooooo#",
+        ".....+#oo++",
+        "....+#..##",
+        "",
+        "",
+    ),
+    "ponder": (
+        "",
+        "",
+        ".#",
+        ".o#...##",
+        ".#+#o#+#",
+        ".#ooooo#",
+        ".+o#o#++",
+        ".++o#o++o",
+        "..#++++#o#.#",
+        "....ooo#oo#o",
+        "...+o#oo#oo#",
+        "...++#++#oo",
+        "",
+    ),
+    "alert": (
+        "..#.....#",
+        "..##...##",
+        "..#o#o#o#",
+        "..#+ooo+#",
+        "..+#ooo#+",
+        "..++o#o++",
+        "...#+++#",
+        "....+oooo",
+        "....+oo#oo#",
+        "....o.o#oo#",
+        "....o.o#.o#",
+        "....+.+..+#",
+        "....#.#..##",
+    ),
+    "blink": (
+        "",
+        ".#.....#",
+        ".o#...#o",
+        ".#+#o#+#",
+        ".#ooooo#",
+        ".##ooo##",
+        ".++o#o++",
+        "..#+++#o",
+        "...+o#oo#.#",
+        "...oo#ooo#o",
+        "..+o#oo#oo#",
+        "..++#++#oo",
+        "",
+    ),
+    "focus": (
+        "",
+        ".#.....#",
+        ".o#...#o",
+        ".#+#o#+#",
+        ".#ooooo#",
+        ".#######",
+        ".#+###+#",
+        "..#+++#o#",
+        "...+o#ooo#",
+        "...+o#o#oo",
+        "...+#++o##",
+        "...#####++",
+        "",
+    ),
+    "idle": (
+        "",
+        "",
+        "",
+        "",
+        ".........##.#",
+        ".#.....#ooo##",
+        ".o#...#ooooo#",
+        ".#+#o#+##ooo",
+        ".#ooooo#o#oo",
+        ".##ooo##..oo",
+        ".++o#o++..+o",
+        "++o#++o...++",
+        "",
+    ),
+    "thinking": (
+        "",
+        "....#..#",
+        "....o#o#",
+        "....#o+#",
+        "....o#oo#",
+        "....ooo#+#",
+        "....#+++",
+        "....#ooo#",
+        "...#ooooo#",
+        ".##ooo#oo#",
+        ".#ooooo#o#",
+        "..ooooooo#",
+        "...++#####",
+    ),
+    "searching": (
+        "",
+        "",
+        "",
+        "",
+        "",
+        "...........##",
+        "..#..##ooo#o#",
+        "..#o#ooooooo#",
+        "..#+o#ooo#oo",
+        ".#oo#oooo#oo",
+        "#+#ooo.+#..o",
+        "..+++#.+...+",
+        "",
+    ),
+    "speaking": (
+        "",
+        ".#.....#",
+        ".o#...#o",
+        ".#+#o#+#",
+        ".#ooooo#",
+        ".+#o#o#+",
+        ".++###++..++",
+        "..#+++#+o+o#",
+        "....+oo+oo#",
+        "....+#oo#",
+        "....o#ooo#o",
+        "....+#o#oo#",
+        "...++#++###",
+    ),
 }
 COLORS = {"#": 235, "o": 215, "+": 230}
 
 
 def pixels(state="neutral"):
-    rows = [list(row.ljust(SIZE, ".")) for row in BASE]
-    for x, y, stroke in STROKES[state]:
-        rows[y][x:x + len(stroke)] = stroke
-    return rows
+    return [list(row.ljust(SIZE, ".")) for row in POSES[state]]
 
 
-@lru_cache(maxsize=len(STROKES))
+@lru_cache(maxsize=len(POSES))
 def render(state="neutral"):
     """Representa cada píxel con dos espacios contiguos de fondo uniforme."""
     frame = []
@@ -58,5 +183,5 @@ def render(state="neutral"):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("state", nargs="?", choices=STROKES, default="neutral")
+    parser.add_argument("state", nargs="?", choices=POSES, default="neutral")
     print(render(parser.parse_args().state))
