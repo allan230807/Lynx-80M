@@ -12,16 +12,18 @@ Este diálogo ilustra el tono que buscamos para los ejemplos de entrenamiento. C
 
 ## Arquitectura implementada
 
-Transformer de solo decodificador en PyTorch puro, con **80 035 584 parámetros entrenables**. Usa atención causal multicabeza, RoPE, prenormalización RMSNorm, activación SwiGLU y pesos compartidos entre el embedding y la salida.
+Transformer de solo decodificador en PyTorch puro, con **86 327 040 parámetros entrenables**. Usa atención causal multicabeza, RoPE, prenormalización RMSNorm, activación SwiGLU y pesos compartidos entre el embedding y la salida.
 
 | Componente | Diseño |
 | --- | ---: |
-| Vocabulario BPE | 8192 tokens |
+| Vocabulario BPE | 16 384 tokens |
 | Bloques Transformer | 10 |
 | Dimensión del modelo | 768 |
 | Cabezas de atención | 12 de dimensión 64 |
 | Dimensión intermedia de SwiGLU | 2176 |
 | Ventana de contexto | 4096 tokens |
+
+El vocabulario objetivo incluye los tokens especiales dentro de sus 16 384 entradas. En un piloto con conversaciones en español de [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1), un BPE de este tamaño necesitó un 8,3 % menos de tokens que uno de 8192 para representar los mismos 4385 mensajes de evaluación. Eso permite aprovechar mejor la ventana de conversación. El tokenizador definitivo se entrenará con el corpus de Lynx.
 
 ## Por dentro de la red
 
@@ -32,7 +34,7 @@ También puedes explorar el recorrido aquí mismo. Supongamos que «Mi gato se l
 <details>
 <summary>¿Qué entra en la red?</summary>
 
-Cada ID busca una fila en una tabla de 8192 × 768. Para una sola frase de cuatro tokens se obtiene un tensor de forma `[1, 4, 768]`. Los bloques actualizan sus valores y conservan sus dimensiones.
+Cada ID busca una fila en una tabla de 16 384 × 768. Para una sola frase de cuatro tokens se obtiene un tensor de forma `[1, 4, 768]`. Los bloques actualizan sus valores y conservan sus dimensiones.
 
 </details>
 
@@ -53,7 +55,7 @@ La fila de «gato» solo permite consultar «Mi» y «gato». La fila de «llama
 <details>
 <summary>¿Cómo sale el siguiente token?</summary>
 
-Tras la RMSNorm final se proyecta el vector de la última posición con los pesos del embedding. Se obtienen 8192 puntuaciones. Durante el entrenamiento se puntúan todas las posiciones y se comparan con los IDs que realmente siguen. Al generar, un decodificador puede elegir una continuación y añadirla al historial.
+Tras la RMSNorm final se proyecta el vector de la última posición con los pesos del embedding. Se obtienen 16 384 puntuaciones. Durante el entrenamiento se puntúan todas las posiciones y se comparan con los IDs que realmente siguen. Al generar, un decodificador puede elegir una continuación y añadirla al historial.
 
 </details>
 
@@ -74,7 +76,7 @@ python3.12 -m venv .venv
 ## Desarrollo por etapas
 
 1. **Datos y tokenizador.** Preparar textos variados en español para el preentrenamiento y diálogos de varios turnos para el ajuste conversacional. Entrenar el tokenizador BPE y comprobar que conserva tildes, signos y límites de turno.
-2. **Modelo y entrenamiento.** El Transformer y su conteo están verificados. En el MacBook Pro Intel, la prueba sintética de 4096 tokens con microbatch 1 y acumulación de 2 midió un pico de 5,265 GB de RAM del proceso en dos pasos de AdamW. Queda por medir el entrenamiento con el cargador de datos real.
+2. **Modelo y entrenamiento.** El Transformer y su conteo están verificados. En el MacBook Pro Intel, la prueba sintética de 4096 tokens con microbatch 1 y acumulación de 2 midió un pico de 5,180 GB de RAM del proceso en dos pasos de AdamW. Queda por medir el entrenamiento con el cargador de datos real.
 3. **Conversación.** Ajustar el modelo con ejemplos de usuario y asistente. Evaluar si recuerda lo dicho en turnos anteriores, responde a la intención del usuario y adapta el tono al tema.
 4. **Inferencia local.** Preparar un chat de terminal con un avatar de lince y caché KV entre turnos, y evaluar la cuantización GGUF en CPU.
 

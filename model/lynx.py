@@ -9,7 +9,7 @@ from torch.nn import functional as F
 
 @dataclass(frozen=True)
 class LynxConfig:
-    vocab_size: int = 8192
+    vocab_size: int = 16_384
     n_layers: int = 10
     d_model: int = 768
     n_heads: int = 12
