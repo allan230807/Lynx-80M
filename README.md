@@ -34,7 +34,7 @@ El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `q
 
 ## Avatar del chat
 
-El sprite de 20 × 20 píxeles se dibuja con 40 columnas y 20 filas de espacios
+El sprite de 13 × 13 píxeles se dibuja con 26 columnas y 13 filas de espacios
 coloreados. Las zonas transparentes muestran el fondo del chat.
 Ejecuta `python3 -m ui.avatar_8bit` o elige una variante con
 `python3 -m ui.avatar_8bit happy`. Los estados disponibles son
