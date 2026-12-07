@@ -32,7 +32,15 @@ Transformer de solo decodificador en PyTorch puro, con **80 035 584 parámetros 
 
 El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `quantize/` e `inference/`. El equipo objetivo es un MacBook Pro 2018 con Intel Core i7 y 16 GB de RAM. El presupuesto de entrenamiento es de seis hilos y menos de 6 GB de RAM para el proceso.
 
-## Avatar de terminal
+## Avatar del chat
+
+El lince de 8 bits ocupa 20 columnas y 10 filas en terminal y usa el fondo del chat.
+Ejecuta `python3 -m ui.avatar_8bit` o elige una variante con
+`python3 -m ui.avatar_8bit happy`. Los estados disponibles son
+`neutral`, `happy`, `ponder`, `alert`, `blink`, `focus`, `idle`, `thinking`,
+`searching` y `speaking`.
+
+## Retratos de terminal
 
 El retrato monocromático de Lynx usa caracteres ASCII para dibujar luces y
 sombras en 64 columnas y 30 filas. La variante compacta ocupa 48 × 23.
