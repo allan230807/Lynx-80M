@@ -34,6 +34,8 @@ El repositorio está organizado en `data/`, `tokenizer/`, `model/`, `train/`, `q
 
 ## Avatar del chat
 
+[![Las diez poses del avatar de Lynx en estilo 8 bits](ui/lynx-chat-variantes.png)](ui/lynx-chat-sprites.png)
+
 El sprite de 13 × 13 píxeles se dibuja con 26 columnas y 13 filas de espacios
 coloreados. Las zonas transparentes muestran el fondo del chat.
 Ejecuta `python3 -m ui.avatar_8bit` o elige una variante con
