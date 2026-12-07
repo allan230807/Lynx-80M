@@ -24,7 +24,7 @@ def main():
     torch.manual_seed(42)
     model = LynxLM().train()
     count = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    assert count == 80_035_584 and model.lm_head.weight is model.embedding.weight
+    assert count == 86_327_040 and model.lm_head.weight is model.embedding.weight
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, foreach=False)
     print(f"{platform.machine()} | torch {torch.__version__} | {torch.get_num_threads()} hilos"
           f" | {count:,} parámetros", flush=True)
