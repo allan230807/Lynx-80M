@@ -2,6 +2,12 @@
 
 Lynx es un proyecto para construir desde cero un chatbot en español con el que puedas hablar de tu día, explorar una idea o aprender algo nuevo. Queremos que escuche, anime con sugerencias concretas, ordene sus ideas cuando haga falta y se permita una broma cuando encaje. La red y su tokenizador ya se pueden entrenar en CPU. El panel local muestra cómo cambian los pesos del modelo durante una sesión con texto en español.
 
+## Abrir Lynx
+
+**[Abrir Lynx v0.1 en Terminal](Abrir-Lynx.command)**
+
+En el Mac con Lynx instalado, haz doble clic en `Abrir-Lynx.command` desde Finder para conversar con el modelo de 20 millones de tokens. GitHub muestra el archivo del lanzador. Para ejecutarlo necesitas la copia local del proyecto y la carpeta `Lynx-80M-v0.1` junto a ella.
+
 ## Cómo queremos que converse
 
 > **Tú:** Hoy tenía cinco cosas pendientes y terminé regando las plantas.
