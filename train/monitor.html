@@ -11,13 +11,14 @@ canvas{width:100%;display:block}figure canvas{image-rendering:pixelated;height:3
 @media(max-width:540px){#blocks{grid-template-columns:repeat(2,1fr)}}
 </style>
 <main><header><h1>Lynx en entrenamiento</h1><strong id="status">Conectando…</strong></header>
-<div class="metrics"><div><small>Paso de AdamW</small><b id="step">—</b></div><div><small>Tokens procesados</small><b id="tokens">—</b></div><div><small>Velocidad</small><b id="speed">—</b></div><div><small>Pico de RAM</small><b id="ram">—</b></div></div>
+<div class="metrics"><div><small>Paso de AdamW</small><b id="step">—</b></div><div><small id="tokens-label">Tokens procesados</small><b id="tokens">—</b></div><div><small>Velocidad</small><b id="speed">—</b></div><div><small>Pico de RAM</small><b id="ram">—</b></div></div>
 <h2>Cómo cambian los pesos</h2><p>Embedding → 10 bloques Transformer → RMSNorm → 16 384 logits</p>
-<div id="blocks"></div><p class="hint">Cada celda sigue uno de 32 pesos de consulta por bloque. Verde indica aumento y naranja, descenso. La intensidad se satura en |Δ| = 0,0003.</p>
+<div id="blocks"></div><p class="hint" id="weight-note">Cada celda sigue uno de 32 pesos de consulta por bloque. Verde indica aumento y naranja, descenso. La intensidad se satura en |Δ| = 0,0003.</p>
+<p id="snapshot" class="hint"></p>
 <h2>Pérdida por paso</h2><p id="loss">Esperando la primera actualización…</p>
 <canvas id="curve" role="img" aria-label="Pérdida de entrenamiento en verde y de validación en naranja"></canvas>
-<p class="hint">La validación usa las mismas ocho ventanas reservadas en cada medición.</p>
-<h2>Recorrer los pasos</h2><div class="controls"><input id="seek" aria-label="Seleccionar paso" type="range" min="1" max="1" value="1"><button id="live">Seguir último paso</button></div></main>
+<p id="validation" class="hint">La validación usa las mismas 128 ventanas de 64 tokens reservadas en cada medición.</p>
+<h2>Recorrer las mediciones del panel</h2><div class="controls"><input id="seek" aria-label="Seleccionar paso" type="range" min="1" max="1" value="1"><button id="live">Seguir último paso</button></div></main>
 <script>
 const el=id=>document.getElementById(id);
 let data=null, follow=true;
@@ -35,23 +36,37 @@ function plot(history) {
  ctx.fillStyle='#b4c6ca'; ctx.fillText(high,1,13); ctx.fillText(low,1,height-7);
  for(const [key,color] of [['loss','#83e4c1'],['valid','#ffb47c']]){
   ctx.strokeStyle=color; ctx.fillStyle=color; ctx.beginPath(); let first=true;
-  history.forEach((r,i)=>{
+  history.forEach(r=>{
    if(r[key]===null)return;
-   const x=24+(width-32)*i/Math.max(1,history.length-1),y=8+(height-18)*(high-r[key])/(high-low);
+   const x=24+(width-32)*(r.tokens-history[0].tokens)/Math.max(1,history.at(-1).tokens-history[0].tokens),y=8+(height-18)*(high-r[key])/(high-low);
    if(first)ctx.moveTo(x,y);else ctx.lineTo(x,y); first=false; ctx.fillRect(x-2,y-2,4,4);
   }); ctx.stroke();
  }
 }
 function draw(){
  if(!data)return;
- const rows=data.history; el('status').textContent=data.status; if(!rows.length)return;
+ const rows=data.history; el('status').textContent=data.status;
+ if(data.token_goal)el('tokens-label').textContent='Tokens de '+data.token_goal.toLocaleString('es');
+ if(data.sft){
+  el('tokens-label').textContent=data.token_goal ? 'Tokens de respuesta de '+data.token_goal.toLocaleString('es') : 'Tokens de respuesta';
+  el('weight-note').textContent='Cada celda sigue uno de 32 pesos de consulta por bloque. Verde indica aumento y naranja, descenso entre dos checkpoints guardados.';
+ }
+ if(data.validation_label)el('validation').textContent=data.validation_label;
+ if(!rows.length)return;
  el('seek').max=rows.length; if(follow)el('seek').value=rows.length;
  const index=Number(el('seek').value)-1, r=rows[index];
  el('step').textContent=r.step+' / '+data.goal; el('tokens').textContent=r.tokens.toLocaleString('es');
- el('speed').textContent=Math.round(r.speed)+' tok/s'; el('ram').textContent=r.ram.toFixed(2)+' GB';
+ el('speed').textContent=r.speed==null?'—':Math.round(r.speed)+' tok/s'; el('ram').textContent=r.ram.toFixed(2)+' GB';
  const shown=rows.slice(0,index+1), lastValid=shown.filter(x=>x.valid!==null).pop();
  el('loss').textContent='Entrenamiento '+r.loss.toFixed(3)+(lastValid?' · Validación '+lastValid.valid.toFixed(3)+' (paso '+lastValid.step+')':'');
- r.delta.forEach((vector,b)=>vector.forEach((d,j)=>{
+ let deltas=r.delta;
+ if(data.sft){
+  const point=data.snapshots.filter(p=>p.step<=r.step).at(-1);
+  deltas=point?.delta;
+  el('snapshot').textContent=point?'Cambio de pesos del paso '+point.from+' al '+point.step:'Esperando una medición de pesos.';
+  if(!point)tiles.forEach(ctx=>ctx.clearRect(0,0,8,4));
+ }
+ (deltas||[]).forEach((vector,b)=>vector.forEach((d,j)=>{
   const t=Math.min(1,Math.abs(d)/0.0003),rgb=d>=0?[111,228,184]:[255,160,91];
   tiles[b].fillStyle='rgb('+rgb.map((v,k)=>Math.round([29,43,51][k]*(1-t)+v*t)).join(',')+')';
   tiles[b].fillRect(j%8,Math.floor(j/8),1,1);
@@ -61,7 +76,7 @@ el('seek').oninput=()=>{follow=false;draw()}; el('live').onclick=()=>{follow=tru
 window.lynxUpdate=next=>{data=next;draw()};
 function poll(){
  const script=document.createElement('script'); script.src='state.js?t='+Date.now();
- script.onload=()=>{script.remove();if(data?.status==='Entrenando')setTimeout(poll,900)};
+ script.onload=()=>{script.remove();if(data?.status==='Entrenando')setTimeout(poll,data.sft?4000:900)};
  script.onerror=()=>{script.remove();el('status').textContent='Esperando datos locales…';setTimeout(poll,2000)};
  document.body.append(script);
 }

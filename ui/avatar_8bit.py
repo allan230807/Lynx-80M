@@ -181,6 +181,25 @@ def render(state="neutral"):
     return "\n".join(frame)
 
 
+@lru_cache(maxsize=len(POSES))
+def render_compact(state="neutral"):
+    """Dibuja dos píxeles por celda, con el fondo de la Terminal visible."""
+    rows = pixels(state) + [["."] * SIZE]
+    frame = []
+    for top, bottom in zip(rows[::2], rows[1::2]):
+        line = []
+        for upper, lower in zip(top, bottom):
+            if upper == lower == ".":
+                line.append(" ")
+            elif upper == ".":
+                line.append(f"\x1b[38;5;{COLORS[lower]}m▄\x1b[0m")
+            else:
+                background = "49" if lower == "." else f"48;5;{COLORS[lower]}"
+                line.append(f"\x1b[38;5;{COLORS[upper]};{background}m▀\x1b[0m")
+        frame.append("".join(line))
+    return frame
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("state", nargs="?", choices=POSES, default="neutral")

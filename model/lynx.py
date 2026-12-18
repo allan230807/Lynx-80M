@@ -114,8 +114,8 @@ class LynxLM(nn.Module):
                 std = 0.02 / (2 * config.n_layers) ** 0.5 if residual else 0.02
                 nn.init.normal_(weight, std=std)
 
-    def forward(self, input_ids: Tensor, *, last_only: bool = False) -> Tensor:
-        """IDs int64 [B,T], sin padding izquierdo. Devuelve logits [B,T,V] o [B,1,V]."""
+    def features(self, input_ids: Tensor) -> Tensor:
+        """Estados normalizados del Transformer con forma [B,T,D]."""
         if input_ids.ndim != 2 or input_ids.dtype != torch.long:
             raise ValueError("input_ids debe ser int64 con forma [lote, posiciones].")
         batch, length = input_ids.shape
@@ -125,9 +125,15 @@ class LynxLM(nn.Module):
         x = self.embedding(input_ids)
         for block in self.blocks:
             x = block(x, self.rope)
+        return self.final_norm(x)
+
+    def forward(self, input_ids: Tensor, *, last_only: bool = False) -> Tensor:
+        """Devuelve logits [B,T,V] o [B,1,V]."""
+        batch, length = input_ids.shape if input_ids.ndim == 2 else (0, 0)
+        x = self.features(input_ids)
         if last_only:
             x = x[:, -1:, :]
-        logits = self.lm_head(self.final_norm(x))
+        logits = self.lm_head(x)
         expected = (batch, 1 if last_only else length, self.config.vocab_size)
         if logits.shape != expected:
             raise RuntimeError(f"Salida {logits.shape}, se esperaba {expected}.")

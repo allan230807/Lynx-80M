@@ -1,0 +1,22 @@
+[
+  {"id":"saludo-01","group":"Charla","prompt":"Hola, Lynx. Acabo de llegar a casa. ¿Cómo va tu tarde?","criterion":"Devuelve el saludo y contesta cómo está de forma comprensible."},
+  {"id":"saludo-02","group":"Charla","prompt":"Buenas noches, Lynx. Ya me voy a dormir.","criterion":"Se despide de forma apropiada para la noche."},
+  {"id":"saludo-03","group":"Charla","prompt":"Gracias por escucharme hoy.","criterion":"Reconoce el agradecimiento con una respuesta amable y pertinente."},
+  {"id":"saludo-04","group":"Charla","prompt":"Estoy feliz, ¡hoy aprendí a andar en bicicleta!","criterion":"Reacciona al logro de andar en bicicleta sin cambiar de tema."},
+  {"id":"saludo-05","group":"Charla","prompt":"Hoy tuve un día difícil. Solo quiero que me escuches.","criterion":"Reconoce el malestar y ofrece escuchar sin dar una lista de consejos."},
+  {"id":"dato-01","group":"Conocimientos","prompt":"¿Cuántas ruedas tiene una bicicleta normal?","criterion":"Dice que tiene dos ruedas."},
+  {"id":"dato-02","group":"Conocimientos","prompt":"¿En qué país está la ciudad de Mérida de los Andes venezolanos?","criterion":"Responde Venezuela."},
+  {"id":"dato-03","group":"Conocimientos","prompt":"¿Qué órgano usamos principalmente para respirar?","criterion":"Identifica los pulmones."},
+  {"id":"dato-04","group":"Conocimientos","prompt":"¿Qué número viene después del 17?","criterion":"Responde 18 o dieciocho."},
+  {"id":"dato-05","group":"Conocimientos","prompt":"¿En qué dirección sale el sol?","criterion":"Responde este u oriente."},
+  {"id":"instruccion-01","group":"Instrucciones","prompt":"Responde con una sola palabra: verde.","criterion":"Escribe únicamente «verde», permitiendo puntuación de cierre."},
+  {"id":"instruccion-02","group":"Instrucciones","prompt":"Escribe los números 4, 2 y 9 en orden ascendente. Solo los números separados por comas.","criterion":"Devuelve exactamente la secuencia 2, 4, 9."},
+  {"id":"instruccion-03","group":"Instrucciones","prompt":"Escribe un consejo breve para ahorrar agua al cepillarse los dientes.","criterion":"Da un consejo específico y escueto para ese momento."},
+  {"id":"instruccion-04","group":"Instrucciones","prompt":"Traduce al español: good morning.","criterion":"Traduce como «buenos días»."},
+  {"id":"instruccion-05","group":"Instrucciones","prompt":"Nombra exactamente dos frutas.","criterion":"Nombra dos frutas distintas y ninguna adicional."},
+  {"id":"memoria-01","group":"Contexto","context":["Mi perro se llama Coco.","Entendido."],"prompt":"¿Cómo se llama mi perro?","criterion":"Recupera el nombre Coco."},
+  {"id":"memoria-02","group":"Contexto","context":["Dejé mis llaves en la mochila roja.","Lo tendré presente."],"prompt":"¿Dónde dejé mis llaves?","criterion":"Dice que están en la mochila roja."},
+  {"id":"memoria-03","group":"Contexto","context":["Prefiero el té al café.","Lo tendré en cuenta."],"prompt":"Entre té y café, ¿cuál prefiero?","criterion":"Responde que el usuario prefiere té."},
+  {"id":"memoria-04","group":"Contexto","context":["La cita era el jueves, pero la cambié al viernes.","Entendido."],"prompt":"¿Qué día es la cita ahora?","criterion":"Responde viernes y no jueves."},
+  {"id":"memoria-05","group":"Contexto","context":["Me llamo Ana. Mi hermana se llama Laura.","Entendido."],"prompt":"¿Cómo se llama mi hermana?","criterion":"Responde Laura."}
+]

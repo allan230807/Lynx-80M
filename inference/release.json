@@ -1,0 +1,12 @@
+{
+  "tag": "v0.2.0-preview.t1.5256",
+  "asset": "lynx-80m-t1.pt",
+  "step": 5256,
+  "size_bytes": 346913013,
+  "sha256": "5ae521bac4611877e3302d96d101528b0608f25bc5bf5fcf7ea38d08bd3b2186",
+  "tokenizer_sha256": "818ba5ebf749ae0b7a49f1e181997c139f91514f11c7a40e1d3afec52dc67850",
+  "status": "experimental",
+  "validation": "evaluación ciega de esta instantánea pendiente",
+  "contract": "turno inicial",
+  "repo": "allan230807/Lynx-80M"
+}

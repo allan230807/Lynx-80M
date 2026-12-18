@@ -9,4 +9,6 @@ __pycache__/
 
 # Secuencias y sesiones de entrenamiento locales
 /data/encoded/
+/data/wiki-es/
+/data/es-contextual/
 /runs/
